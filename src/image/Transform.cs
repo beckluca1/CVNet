@@ -11,6 +11,7 @@ public interface CVITransform
 
     public CVImage Apply(CVImage image);
     public VectorD Apply(VectorD vector);
+    public MatrixD Apply(MatrixD vector);
 };
 
 public class CVRectTransform
@@ -70,6 +71,11 @@ public class CVStretchTransform : CVITransform
         return CVResizeTransformation.Stretch(RectTransform.SourceWidth, RectTransform.SourceHeight, vector, RectTransform.TargetWidth, RectTransform.TargetHeight);
     }
 
+    public MatrixD Apply(MatrixD K)
+    {
+        return CVResizeTransformation.Stretch(RectTransform.SourceWidth, RectTransform.SourceHeight, K, RectTransform.TargetWidth, RectTransform.TargetHeight);
+    }
+
     public CVITransform Inverse()
     {
         return new CVStretchTransform(RectTransform.Inverse(), Mode);
@@ -102,6 +108,11 @@ public class CVCenterCopyTransform : CVITransform
     public VectorD Apply(VectorD vector)
     {
         return CVResizeTransformation.CopyCenter(RectTransform.SourceWidth, RectTransform.SourceHeight, vector, RectTransform.TargetWidth, RectTransform.TargetHeight);
+    }
+
+    public MatrixD Apply(MatrixD K)
+    {
+        return CVResizeTransformation.CopyCenter(RectTransform.SourceWidth, RectTransform.SourceHeight, K, RectTransform.TargetWidth, RectTransform.TargetHeight);
     }
 
     public CVITransform Inverse()
@@ -154,6 +165,11 @@ public class CVAspectCropTransform : CVITransform
         return CVResizeTransformation.CopyCenter(RectTransform.SourceWidth, RectTransform.SourceHeight, vector, RectTransform.TargetWidth, RectTransform.TargetHeight);
     }
 
+    public MatrixD Apply(MatrixD K)
+    {
+        return CVResizeTransformation.CopyCenter(RectTransform.SourceWidth, RectTransform.SourceHeight, K, RectTransform.TargetWidth, RectTransform.TargetHeight);
+    }
+
     public CVITransform Inverse()
     {
         return new CVCenterCopyTransform(RectTransform.Inverse());
@@ -204,6 +220,11 @@ public class CVAspectPadTransform : CVITransform
         return CVResizeTransformation.CopyCenter(RectTransform.SourceWidth, RectTransform.SourceHeight, vector, RectTransform.TargetWidth, RectTransform.TargetHeight);
     }
 
+    public MatrixD Apply(MatrixD K)
+    {
+        return CVResizeTransformation.CopyCenter(RectTransform.SourceWidth, RectTransform.SourceHeight, K, RectTransform.TargetWidth, RectTransform.TargetHeight);
+    }
+
     public CVITransform Inverse()
     {
         return new CVCenterCopyTransform(RectTransform.Inverse());
@@ -241,6 +262,11 @@ public class CVWarpTransform : CVITransform
         return CVProjection.HomographyProjectPoint(vector, TransformationMatrix);
     }
 
+    public MatrixD Apply(MatrixD K)
+    {
+        return TransformationMatrix * K;
+    }
+
     public CVITransform Inverse()
     {
         return new CVWarpTransform(RectTransform.Inverse(), TransformationMatrix.Inverse());
@@ -265,6 +291,14 @@ public class CVTransformList : CVITransform
         foreach (CVITransform transform in Transforms)
             tempVector = transform.Apply(tempVector);
         return tempVector;
+    }
+
+    public MatrixD Apply(MatrixD K)
+    {
+        MatrixD tempK = K;
+        foreach (CVITransform transform in Transforms)
+            tempK = transform.Apply(tempK);
+        return tempK;
     }
 
     public CVITransform Inverse()

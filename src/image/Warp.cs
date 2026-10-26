@@ -1,5 +1,6 @@
 using System.Numerics;
 using MathNet.Numerics.LinearAlgebra;
+using MathNet.Numerics.LinearAlgebra.Single;
 
 namespace CVNet;
 
@@ -223,5 +224,45 @@ public static class CVWarp
 
         image1Rect = WarpPerspective(image1, H1);
         image2Rect = WarpPerspective(image2, H2);
+    }
+
+    public static MatrixD CreateCanonicalHomography(
+        MatrixD K,
+        int width,
+        int height,
+        double canonicalFocalX,
+        double canonicalFocalY)
+    {
+        // Target camera intrinsics
+        MatrixD canonicalMatrix = MatrixD.Build.DenseOfArray(
+            new double[,]
+            {
+                { canonicalFocalX, 0.0, (width  - 1) * 0.5 },
+                { 0.0, canonicalFocalY, (height - 1) * 0.5 },
+                { 0.0, 0.0, 1.0 }
+            }
+        );
+
+        return canonicalMatrix * K.Inverse();
+    }
+
+    public static CVImage WarpToCanonicalImage(CVImage image, MatrixD K, double canonicalFocalX, double canonicalFocalY, out MatrixD H)
+    {
+        H = CreateCanonicalHomography(K, image.Width, image.Height, canonicalFocalX, canonicalFocalY);
+        return WarpPerspective(image, H);
+    }
+
+    public static CVImage WarpToCanonicalImage(CVImage image, MatrixD K, double canonicalFocalX, double canonicalFocalY, out MatrixD H, out CVWarpTransform transform)
+    {
+        H = CreateCanonicalHomography(K, image.Width, image.Height, canonicalFocalX, canonicalFocalY);
+        transform = new CVWarpTransform(image.Width, image.Height, image.Width, image.Height, H);
+        return WarpPerspective(image, H);
+    }
+
+    public static CVImage WarpToCanonicalImage(CVImage image, MatrixD K, double canonicalFocalX, double canonicalFocalY, out MatrixD H, ref CVTransformList transforms)
+    {
+        H = CreateCanonicalHomography(K, image.Width, image.Height, canonicalFocalX, canonicalFocalY);
+        transforms.Transforms.Add(new CVWarpTransform(image.Width, image.Height, image.Width, image.Height, H));
+        return WarpPerspective(image, H);
     }
 }
