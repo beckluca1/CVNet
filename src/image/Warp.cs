@@ -138,7 +138,7 @@ public static class CVWarp
         return WarpPerspective(image, targetWidth, targetHeight, H);
     }
 
-    public static void GetQuadMaxDimensions(int imageWidth, int imageHeight, List<VectorD> srcPoints, out int targetWidth, out int targetHeight)
+    public static double GetQuadAspect(List<VectorD> srcPoints)
     {
         double widthA = (srcPoints[2] - srcPoints[3]).L2Norm();
         double widthB = (srcPoints[1] - srcPoints[0]).L2Norm();
@@ -149,33 +149,119 @@ public static class CVWarp
         double maxWidth = Math.Max(widthA, widthB);
         double maxHeight = Math.Max(heightA, heightB);
 
-        double aspect = maxWidth / maxHeight;
-
-        int imageSize = Math.Min(imageWidth, imageHeight);
-        targetWidth = imageSize;
-        targetHeight = imageSize;
-
-        if (aspect < 1.0) targetWidth = (int)(imageSize * aspect);
-        else targetHeight = (int)(imageSize / aspect);
+        return maxWidth / maxHeight;
     }
 
-    // Compute image dimensions from max source extend
-    public static CVImage WarpPerspective(CVImage image, List<VectorD> srcPoints, out MatrixD H)
+    public static void GetQuadBiggerTargetDimensions(int imageWidth, int imageHeight, List<VectorD> srcPoints, out int targetWidth, out int targetHeight)
     {
-        GetQuadMaxDimensions(image.Width, image.Height, srcPoints, out int targetWidth, out int targetHeight);
+        double imageAspect = (double)imageWidth / imageHeight;
+        double aspect = GetQuadAspect(srcPoints);
+
+        if(aspect > imageAspect)
+        {
+            targetWidth = (int)(imageHeight * aspect);
+            targetHeight = imageHeight;
+        }
+        else
+        {
+            targetWidth = imageWidth;
+            targetHeight = (int)(imageWidth / aspect);
+        }
+
+
+        targetWidth = Math.Max(targetWidth, imageWidth);
+        targetHeight = Math.Max(targetHeight, imageHeight);
+    }
+
+    public static void GetQuadSmallerTargetDimensions(int imageWidth, int imageHeight, List<VectorD> srcPoints, out int targetWidth, out int targetHeight)
+    {
+        double imageAspect = (double)imageWidth / imageHeight;
+        double aspect = GetQuadAspect(srcPoints);
+
+        if(aspect < imageAspect)
+        {
+            targetWidth = (int)(imageHeight * aspect);
+            targetHeight = imageHeight;
+        }
+        else
+        {
+            targetWidth = imageWidth;
+            targetHeight = (int)(imageWidth / aspect);
+        }
+
+
+        targetWidth = Math.Min(targetWidth, imageWidth);
+        targetHeight = Math.Min(targetHeight, imageHeight);
+    }
+
+    // Compute image dimensions from original image size as min dimension and box aspect ratio
+    public static CVImage WarpPerspectiveBiggerDimensions(CVImage image, int width, int height, List<VectorD> srcPoints, out MatrixD H)
+    {
+        GetQuadSmallerTargetDimensions(width, height, srcPoints, out int targetWidth, out int targetHeight);
         return WarpPerspective(image, srcPoints, targetWidth, targetHeight, out H);
     }
 
-    public static CVImage WarpPerspective(CVImage image, List<VectorD> srcPoints, out MatrixD H, out CVWarpTransform transform)
+    public static CVImage WarpPerspectiveBiggerDimensions(CVImage image, int width, int height, List<VectorD> srcPoints, out MatrixD H, out CVWarpTransform transform)
     {
-        GetQuadMaxDimensions(image.Width, image.Height, srcPoints, out int targetWidth, out int targetHeight);
+        GetQuadSmallerTargetDimensions(width, height, srcPoints, out int targetWidth, out int targetHeight);
         return WarpPerspective(image, srcPoints, targetWidth, targetHeight, out H, out transform);
     }
 
-    public static CVImage WarpPerspective(CVImage image, List<VectorD> srcPoints, out MatrixD H, ref CVTransformList transforms)
+    public static CVImage WarpPerspectiveBiggerDimensions(CVImage image, int width, int height, List<VectorD> srcPoints, out MatrixD H, ref CVTransformList transforms)
     {
-        GetQuadMaxDimensions(image.Width, image.Height, srcPoints, out int targetWidth, out int targetHeight);
+        GetQuadSmallerTargetDimensions(width, height, srcPoints, out int targetWidth, out int targetHeight);
         return WarpPerspective(image, srcPoints, targetWidth, targetHeight, out H, ref transforms);
+    }
+
+    // Compute image dimensions from original image size as max dimension and box aspect ratio
+    public static CVImage WarpPerspectiveSmallerDimensions(CVImage image, int width, int height, List<VectorD> srcPoints, out MatrixD H)
+    {
+        GetQuadSmallerTargetDimensions(width, height, srcPoints, out int targetWidth, out int targetHeight);
+        return WarpPerspective(image, srcPoints, targetWidth, targetHeight, out H);
+    }
+
+    public static CVImage WarpPerspectiveSmallerDimensions(CVImage image, int width, int height, List<VectorD> srcPoints, out MatrixD H, out CVWarpTransform transform)
+    {
+        GetQuadSmallerTargetDimensions(width, height, srcPoints, out int targetWidth, out int targetHeight);
+        return WarpPerspective(image, srcPoints, targetWidth, targetHeight, out H, out transform);
+    }
+
+    public static CVImage WarpPerspectiveSmallerDimensions(CVImage image, int width, int height, List<VectorD> srcPoints, out MatrixD H, ref CVTransformList transforms)
+    {
+        GetQuadSmallerTargetDimensions(width, height, srcPoints, out int targetWidth, out int targetHeight);
+        return WarpPerspective(image, srcPoints, targetWidth, targetHeight, out H, ref transforms);
+    }
+
+    // Compute image dimensions from original image size as min dimension and box aspect ratio
+    public static CVImage WarpPerspectiveBiggerImage(CVImage image, List<VectorD> srcPoints, out MatrixD H)
+    {
+        return WarpPerspectiveBiggerDimensions(image, image.Width, image.Height, srcPoints, out H);
+    }
+
+    public static CVImage WarpPerspectiveBiggerImage(CVImage image, List<VectorD> srcPoints, out MatrixD H, out CVWarpTransform transform)
+    {
+        return WarpPerspectiveBiggerDimensions(image, image.Width, image.Height, srcPoints, out H, out transform);
+    }
+
+    public static CVImage WarpPerspectiveBiggerImage(CVImage image, List<VectorD> srcPoints, out MatrixD H, ref CVTransformList transforms)
+    {
+        return WarpPerspectiveBiggerDimensions(image, image.Width, image.Height, srcPoints, out H, ref transforms);
+    }
+
+    // Compute image dimensions from original image size as max dimension and box aspect ratio
+    public static CVImage WarpPerspectiveSmallerImage(CVImage image, List<VectorD> srcPoints, out MatrixD H)
+    {
+        return WarpPerspectiveSmallerDimensions(image, image.Width, image.Height, srcPoints, out H);
+    }
+
+    public static CVImage WarpPerspectiveSmallerImage(CVImage image, List<VectorD> srcPoints, out MatrixD H, out CVWarpTransform transform)
+    {
+        return WarpPerspectiveSmallerDimensions(image, image.Width, image.Height, srcPoints, out H, out transform);
+    }
+
+    public static CVImage WarpPerspectiveSmallerImage(CVImage image, List<VectorD> srcPoints, out MatrixD H, ref CVTransformList transforms)
+    {
+        return WarpPerspectiveSmallerDimensions(image, image.Width, image.Height, srcPoints, out H, ref transforms);
     }
 
     public static CVImage MatchImage(CVImage image1, CVImage image2, int hammingDistance)
