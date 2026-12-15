@@ -73,6 +73,62 @@ public static class CVSample
         return filteredSamples;
     }
 
+    public static double MedianAbsoluteDifference(List<double> samples, double value)
+    {
+        List<double> differences = new List<double>();
+
+        foreach (double sample in samples)
+            differences.Add(Math.Abs(sample - value));
+
+        return Median(differences);
+    }
+
+    public static double Median(List<double> samples, out double medianAbsoluteDeviation)
+    {
+        if(samples.Count == 0)
+        {
+            medianAbsoluteDeviation = double.NaN;
+            return double.NaN;
+        }
+
+        double median = Median(samples);
+        medianAbsoluteDeviation = MedianAbsoluteDifference(samples, median);
+        return median;
+    }
+
+    public static double FilteredMedian(List<double> samples, double min, double max)
+    {
+        List<double> filteredSamples = FilterList(samples, min, max);
+        return Median(filteredSamples);
+    }
+
+    public static double FilteredMedian(List<double> samples, double min, double max, out double medianAbsoluteDeviation)
+    {
+        List<double> filteredSamples = FilterList(samples, min, max);
+        return Median(filteredSamples, out medianAbsoluteDeviation);
+    }
+
+    public static double FilteredMinMedian(List<double> samples, double min, double max, double minOffset)
+    {
+        List<double> filteredSamples = FilterList(samples, min, max);
+        if(filteredSamples.Count == 0)
+            return double.NaN;
+        double minSample = filteredSamples.Min();
+        return FilteredMedian(filteredSamples, minSample, minSample + minOffset);
+    }
+
+    public static double FilteredMinMedian(List<double> samples, double min, double max, double minOffset, out double medianAbsoluteDeviation)
+    {
+        List<double> filteredSamples = FilterList(samples, min, max);
+        if(filteredSamples.Count == 0)
+        {
+            medianAbsoluteDeviation = double.NaN;
+            return double.NaN;
+        }
+        double minSample = filteredSamples.Min();
+        return FilteredMedian(filteredSamples, minSample, minSample + minOffset, out medianAbsoluteDeviation); 
+    }
+
     private static void sampleCircular<T>(CVImage imageIn, int sampleX, int sampleY, int radius, ref List<double> sampleOut) where T : struct, INumber<T>
     {
         Span<T> buffer = imageIn.BufferAs<T>();
@@ -100,7 +156,6 @@ public static class CVSample
         }
     }
 
-
     public static List<double> SampleCircular(CVImage image, int sampleX, int sampleY, int radius)
     {
         int size = 2 * radius + 1;
@@ -120,16 +175,6 @@ public static class CVSample
         return sampleOut;
     }
 
-    public static double MedianAbsoluteDifference(List<double> samples, double value)
-    {
-        List<double> differences = new List<double>();
-
-        foreach (double sample in samples)
-            differences.Add(Math.Abs(sample - value));
-
-        return Median(differences);
-    }
-
     public static double MedianCircular(CVImage image, int sampleX, int sampleY, int radius)
     {
         List<double> samples = SampleCircular(image, sampleX, sampleY, radius);
@@ -139,43 +184,31 @@ public static class CVSample
     public static double MedianCircular(CVImage image, int sampleX, int sampleY, int radius, out double medianAbsoluteDeviation)
     {
         List<double> samples = SampleCircular(image, sampleX, sampleY, radius);
-        double median = Median(samples);
-        medianAbsoluteDeviation = MedianAbsoluteDifference(samples, median);
-        return median;
+        return Median(samples, out medianAbsoluteDeviation);
     }
 
     public static double FilteredMedianCircular(CVImage image, int sampleX, int sampleY, int radius, double min, double max)
     {
         List<double> samples = SampleCircular(image, sampleX, sampleY, radius);
-        List<double> filteredSamples = FilterList(samples, min, max);
-        return Median(filteredSamples);
+        return FilteredMedian(samples, min, max);
     }
 
     public static double FilteredMedianCircular(CVImage image, int sampleX, int sampleY, int radius, double min, double max, out double medianAbsoluteDeviation)
     {
         List<double> samples = SampleCircular(image, sampleX, sampleY, radius);
-        List<double> filteredSamples = FilterList(samples, min, max);
-        double median = Median(filteredSamples);
-        medianAbsoluteDeviation = MedianAbsoluteDifference(filteredSamples, median);
-        return median;
+        return FilteredMedian(samples, min, max, out medianAbsoluteDeviation);
     }
 
-    public static double FilteredMinMedianCircular(CVImage image, int sampleX, int sampleY, int radius, double minOffset)
+    public static double FilteredMinMedianCircular(CVImage image, int sampleX, int sampleY, int radius, double min, double max, double minOffset)
     {
         List<double> samples = SampleCircular(image, sampleX, sampleY, radius);
-        double min = samples.Min();
-        List<double> filteredSamples = FilterList(samples, min, min + minOffset);
-        return Median(filteredSamples);
+        return FilteredMinMedian(samples, min, max, minOffset);
     }
 
-    public static double FilteredMinMedianCircular(CVImage image, int sampleX, int sampleY, int radius, double minOffset, out double medianAbsoluteDeviation)
+    public static double FilteredMinMedianCircular(CVImage image, int sampleX, int sampleY, int radius, double min, double max, double minOffset, out double medianAbsoluteDeviation)
     {
         List<double> samples = SampleCircular(image, sampleX, sampleY, radius);
-        double min = samples.Min();
-        List<double> filteredSamples = FilterList(samples, min, min + minOffset);
-        double median = Median(filteredSamples);
-        medianAbsoluteDeviation = MedianAbsoluteDifference(filteredSamples, median);
-        return median;
+        return FilteredMinMedian(samples, min, max, minOffset, out medianAbsoluteDeviation);
     }
 
     private static void sampleSquare<T>(CVImage imageIn, int sampleX, int sampleY, int radius, ref List<double> sampleOut) where T : struct, INumber<T>
@@ -194,7 +227,6 @@ public static class CVSample
             }
         }
     }
-
 
     public static List<double> SampleSquare(CVImage image, int sampleX, int sampleY, int radius)
     {
@@ -224,43 +256,30 @@ public static class CVSample
     public static double MedianSquare(CVImage image, int sampleX, int sampleY, int radius, out double medianAbsoluteDeviation)
     {
         List<double> samples = SampleSquare(image, sampleX, sampleY, radius);
-        if (samples.Count == 0) throw new Exception("No samples exist");
-        double median = Median(samples);
-        medianAbsoluteDeviation = MedianAbsoluteDifference(samples, median);
-        return median;
+        return Median(samples, out medianAbsoluteDeviation);
     }
 
     public static double FilteredMedianSquare(CVImage image, int sampleX, int sampleY, int radius, double min, double max)
     {
         List<double> samples = SampleSquare(image, sampleX, sampleY, radius);
-        List<double> filteredSamples = FilterList(samples, min, max);
-        return Median(filteredSamples);
+        return FilteredMedian(samples, min, max);
     }
 
     public static double FilteredMedianSquare(CVImage image, int sampleX, int sampleY, int radius, double min, double max, out double medianAbsoluteDeviation)
     {
         List<double> samples = SampleSquare(image, sampleX, sampleY, radius);
-        List<double> filteredSamples = FilterList(samples, min, max);
-        double median = Median(filteredSamples);
-        medianAbsoluteDeviation = MedianAbsoluteDifference(filteredSamples, median);
-        return median;
+        return FilteredMedian(samples, min, max, out medianAbsoluteDeviation);
     }
 
-    public static double FilteredMinMedianSquare(CVImage image, int sampleX, int sampleY, int radius, double minOffset)
+    public static double FilteredMinMedianSquare(CVImage image, int sampleX, int sampleY, int radius, double min, double max, double minOffset)
     {
         List<double> samples = SampleSquare(image, sampleX, sampleY, radius);
-        double min = samples.Min();
-        List<double> filteredSamples = FilterList(samples, min, min + minOffset);
-        return Median(filteredSamples);
+        return FilteredMinMedian(samples, min, max, minOffset);
     }
 
-    public static double FilteredMinMedianSquare(CVImage image, int sampleX, int sampleY, int radius, double minOffset, out double medianAbsoluteDeviation)
+    public static double FilteredMinMedianSquare(CVImage image, int sampleX, int sampleY, int radius, double min, double max, double minOffset, out double medianAbsoluteDeviation)
     {
         List<double> samples = SampleSquare(image, sampleX, sampleY, radius);
-        double min = samples.Min();
-        List<double> filteredSamples = FilterList(samples, min, min + minOffset);
-        double median = Median(filteredSamples);
-        medianAbsoluteDeviation = MedianAbsoluteDifference(filteredSamples, median);
-        return median;
+        return FilteredMinMedian(samples, min, max, minOffset, out medianAbsoluteDeviation);
     }
 }

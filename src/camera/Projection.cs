@@ -144,6 +144,130 @@ public class CVProjection
         return DenseVectorD.OfArray([x, y, 1]);
     }
 
+    public static VectorD IntrinsicUnProjectPoint(
+        VectorD pixel,
+        MatrixD K,
+        float[] lensDistortionLookupTable,
+        VectorD distortionCenter,
+        VectorD referenceDimensions)
+    {
+        double fx = K[0, 0];
+        double fy = K[1, 1];
+        double cx = K[0, 2];
+        double cy = K[1, 2];
+
+        // Distorted normalized coordinates
+        double xd = (pixel[0] - cx) / fx;
+        double yd = (pixel[1] - cy) / fy;
+
+        // Apple's distortion centre in pixels.
+        double dcx = distortionCenter[0];
+        double dcy = distortionCenter[1];
+
+        // Convert distortion centre to normalized camera coordinates.
+        double centerX = (dcx - cx) / fx;
+        double centerY = (dcy - cy) / fy;
+
+        double x = xd;
+        double y = yd;
+
+        // Maximum radius used to normalize LUT lookup.
+        double maxRadius = GetMaxRadius(
+            dcx, dcy,
+            referenceDimensions[0],
+            referenceDimensions[1],
+            fx, fy);
+
+        for (int i = 0; i < 10; i++)
+        {
+            double dx = x - centerX;
+            double dy = y - centerY;
+
+            double radius = Math.Sqrt(dx * dx + dy * dy);
+
+            if (radius < 1e-12)
+                break;
+
+            double normalizedRadius = radius / maxRadius;
+
+            double magnification = SampleLut(
+                lensDistortionLookupTable,
+                normalizedRadius);
+
+            if (Math.Abs(magnification) < 1e-12)
+                break;
+
+            // Forward radial distortion:
+            // r_distorted = r_undistorted * magnification
+            double correctedRadius = radius / magnification;
+
+            double scale = correctedRadius / radius;
+
+            double newX = centerX + dx * scale;
+            double newY = centerY + dy * scale;
+
+            double error = Math.Sqrt(
+                (newX - x) * (newX - x) +
+                (newY - y) * (newY - y));
+
+            x = newX;
+            y = newY;
+
+            if (error < 1e-10)
+                break;
+        }
+
+        return DenseVectorD.OfArray([x, y, 1]);
+    }
+
+    private static double SampleLut(
+        float[] lut,
+        double normalizedRadius)
+    {
+        if (lut == null || lut.Length < 2)
+            throw new ArgumentException("Invalid distortion LUT.");
+
+        double position = Math.Clamp(
+            normalizedRadius, 0.0, 1.0) * (lut.Length - 1);
+
+        int index = (int)Math.Floor(position);
+
+        if (index >= lut.Length - 1)
+            return lut[lut.Length - 1];
+
+        double t = position - index;
+
+        return lut[index] * (1.0 - t) +
+            lut[index + 1] * t;
+    }
+
+    private static double GetMaxRadius(
+        double centerX,
+        double centerY,
+        double width,
+        double height,
+        double fx,
+        double fy)
+    {
+        double max = 0;
+
+        double[] xs = [0, width];
+        double[] ys = [0, height];
+
+        foreach (double px in xs)
+        {
+            foreach (double py in ys)
+            {
+                double x = (px - centerX) / fx;
+                double y = (py - centerY) / fy;
+
+                max = Math.Max(max, Math.Sqrt(x * x + y * y));
+            }
+        }
+
+        return max;
+    }
+
     public static List<VectorD> IntrinsicUnProjectPoints(List<VectorD> points, MatrixD K, VectorD distortion)
     {
         List<VectorD> projectedPoints = new List<VectorD>();
@@ -151,6 +275,18 @@ public class CVProjection
         foreach (VectorD point in points)
         {
             projectedPoints.Add(IntrinsicUnProjectPoint(point, K, distortion));
+        }
+
+        return projectedPoints;
+    }
+
+    public static List<VectorD> IntrinsicUnProjectPoints(List<VectorD> points, MatrixD K, float[] lensDistortionLookupTable, VectorD distortionCenter, VectorD referenceDimensions)
+    {
+        List<VectorD> projectedPoints = new List<VectorD>();
+
+        foreach (VectorD point in points)
+        {
+            projectedPoints.Add(IntrinsicUnProjectPoint(point, K, lensDistortionLookupTable, distortionCenter, referenceDimensions));
         }
 
         return projectedPoints;
