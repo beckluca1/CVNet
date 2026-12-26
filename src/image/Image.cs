@@ -60,6 +60,7 @@ public enum CVChannelFormat
     CV_RRR,
     CV_RRR255,
     CV_R,
+    CV_RG,
     CV_RGB,
     CV_RGBA,
     CV_RGB255,
@@ -106,6 +107,7 @@ public struct CVChannelFormats
         else if (id == CVChannelFormat.CV_RRR) Channels = [CVChannel.CV_R, CVChannel.CV_G_FROM_R, CVChannel.CV_B_FROM_R];
         else if (id == CVChannelFormat.CV_RRR255) Channels = [CVChannel.CV_R, CVChannel.CV_G_FROM_R, CVChannel.CV_B_FROM_R, CVChannel.CV_A_255];
         else if (id == CVChannelFormat.CV_R) Channels = [CVChannel.CV_R];
+        else if (id == CVChannelFormat.CV_RG) Channels = [CVChannel.CV_R, CVChannel.CV_G];
         else if (id == CVChannelFormat.CV_RGB) Channels = [CVChannel.CV_R, CVChannel.CV_G, CVChannel.CV_B];
         else if (id == CVChannelFormat.CV_RGBA) Channels = [CVChannel.CV_R, CVChannel.CV_G, CVChannel.CV_B, CVChannel.CV_A];
         else if (id == CVChannelFormat.CV_RGB255) Channels = [CVChannel.CV_R, CVChannel.CV_G, CVChannel.CV_B, CVChannel.CV_A_255];
